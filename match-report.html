@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Individual Match Report</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f8f9fa;
+        margin: 20px;
+    }
+    h1 {
+        color: #333;
+        text-align: left;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    thead {
+        background: #e9ecef;
+        border-bottom: 2px solid #c2c7d0;
+    }
+
+    th {
+        padding: 10px 12px;
+        font-size: 14px;
+        text-align: center;
+        cursor: pointer;
+        user-select: none;
+        white-space: normal;
+        line-height: 1.3em;
+        vertical-align: middle;
+    }
+
+    td {
+        padding: 10px 12px;
+        font-size: 14px;
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    th.sortable:hover {
+        background: #d7dee5;
+    }
+    tr:hover {
+        background: #f1f3f5;
+    }
+
+    .arrow-up { fill: green; }
+    .arrow-down { fill: red; }
+    .arrow-neutral { fill: gray; }
+</style>
+</head>
+
+<body>
+
+<h1>Individual Match Report</h1>
+
+<table id="matchTable">
+<thead>
+<tr>
+    <th class="sortable" data-key="position">Position</th>
+    <th class="sortable" data-key="athlete">Athlete</th>
+    <th class="sortable" data-key="duration">Duration<br>(min)</th>
+    <th class="sortable" data-key="distance">Distance<br>(m)</th>
+    <th>Distance<br>Trend</th>
+    <th class="sortable" data-key="speed">Speed<br>(m/min)</th>
+    <th>Speed<br>Trend</th>
+    <th class="sortable" data-key="highSpeed">High-Speed<br>Distance (m)</th>
+    <th>High-Speed<br>Trend</th>
+
+    <!-- UPDATED LABEL -->
+    <th class="sortable" data-key="collision">Contact Force<br>(N)</th>
+
+    <!-- UPDATED LABEL -->
+    <th>Contact<br>Trend</th>
+
+    <!-- UPDATED LABEL -->
+    <th>6-Week Rolling<br>Contact Force</th>
+
+    <th class="sortable" data-key="maxSpeed">Max Speed<br>(km/h)</th>
+</tr>
+</thead>
+
+<tbody id="tableBody"></tbody>
+</table>
+
+<script>
+/* -------- Match Data (unchanged, but interpreted as contact metrics) -------- */
+const data = [
+    { position:'Mobile Forward', athlete:'Athlete 43', duration:121, distance:15045, distanceTrend:'up', speed:127, speedTrend:'down', highSpeed:4758, highSpeedTrend:'neutral', collision:1025, collisionTrend:'down', maxSpeed:30.8, collisionHistory:[980,1050,1020,1080,1040,1025] },
+    { position:'Tall Back', athlete:'Athlete 20', duration:117, distance:15058, distanceTrend:'down', speed:123, speedTrend:'neutral', highSpeed:4174, highSpeedTrend:'down', collision:1094, collisionTrend:'down', maxSpeed:28.6, collisionHistory:[1120,1100,1150,1090,1110,1094] },
+    { position:'Mobile Forward', athlete:'Athlete 13', duration:114, distance:15243, distanceTrend:'up', speed:129, speedTrend:'down', highSpeed:5639, highSpeedTrend:'up', collision:1426, collisionTrend:'down', maxSpeed:29.7, collisionHistory:[1380,1450,1420,1460,1440,1426] },
+    { position:'Tall Back', athlete:'Athlete 11', duration:116, distance:15041, distanceTrend:'neutral', speed:126, speedTrend:'down', highSpeed:3861, highSpeedTrend:'neutral', collision:1546, collisionTrend:'down', maxSpeed:29.6, collisionHistory:[1500,1580,1520,1560,1570,1546] },
+    { position:'Tall Back', athlete:'Athlete 38', duration:122, distance:13750, distanceTrend:'up', speed:110, speedTrend:'down', highSpeed:2978, highSpeedTrend:'up', collision:1817, collisionTrend:'down', maxSpeed:31.3, collisionHistory:[1750,1820,1800,1850,1830,1817] },
+    { position:'Midfielder', athlete:'Athlete 22', duration:111, distance:15618, distanceTrend:'up', speed:137, speedTrend:'up', highSpeed:5025, highSpeedTrend:'neutral', collision:1925, collisionTrend:'down', maxSpeed:29.9, collisionHistory:[1880,1950,1900,1960,1940,1925] },
+    { position:'Midfielder', athlete:'Athlete 30', duration:96, distance:13076, distanceTrend:'up', speed:133, speedTrend:'neutral', highSpeed:3808, highSpeedTrend:'neutral', collision:1962, collisionTrend:'down', maxSpeed:25.3, collisionHistory:[1920,2000,1950,1980,1970,1962] },
+    { position:'Mobile Forward', athlete:'Athlete 4', duration:115, distance:15098, distanceTrend:'up', speed:127, speedTrend:'down', highSpeed:4641, highSpeedTrend:'neutral', collision:2030, collisionTrend:'down', maxSpeed:30.4, collisionHistory:[2000,2080,2040,2070,2050,2030] },
+    { position:'Mobile Forward', athlete:'Athlete 25', duration:117, distance:14716, distanceTrend:'neutral', speed:122, speedTrend:'up', highSpeed:4567, highSpeedTrend:'neutral', collision:2239, collisionTrend:'down', maxSpeed:30, collisionHistory:[2180,2250,2200,2280,2260,2239] },
+    { position:'Midfielder', athlete:'Athlete 14', duration:107, distance:14433, distanceTrend:'neutral', speed:132, speedTrend:'neutral', highSpeed:4340, highSpeedTrend:'up', collision:1506, collisionTrend:'up', maxSpeed:28.8, collisionHistory:[1420,1450,1480,1490,1500,1506] },
+    { position:'Mobile Forward', athlete:'Athlete 24', duration:98, distance:12442, distanceTrend:'down', speed:124, speedTrend:'down', highSpeed:3664, highSpeedTrend:'down', collision:1714, collisionTrend:'up', maxSpeed:29.3, collisionHistory:[1650,1680,1690,1700,1710,1714] },
+    { position:'Midfielder', athlete:'Athlete 33', duration:98, distance:14145, distanceTrend:'up', speed:141, speedTrend:'down', highSpeed:5076, highSpeedTrend:'up', collision:1753, collisionTrend:'up', maxSpeed:26.9, collisionHistory:[1680,1700,1720,1730,1745,1753] },
+    { position:'Mobile Forward', athlete:'Athlete 5', duration:114, distance:15167, distanceTrend:'down', speed:128, speedTrend:'neutral', highSpeed:6279, highSpeedTrend:'up', collision:1930, collisionTrend:'up', maxSpeed:30.8, collisionHistory:[1850,1880,1900,1910,1920,1930] },
+    { position:'Tall Forward', athlete:'Athlete 6', duration:118, distance:12798, distanceTrend:'neutral', speed:106, speedTrend:'neutral', highSpeed:3233, highSpeedTrend:'up', collision:2263, collisionTrend:'up', maxSpeed:29.3, collisionHistory:[2180,2200,2220,2240,2250,2263] },
+    { position:'Tall Back', athlete:'Athlete 10', duration:124, distance:14131, distanceTrend:'up', speed:109, speedTrend:'up', highSpeed:3092, highSpeedTrend:'down', collision:2699, collisionTrend:'up', maxSpeed:33.2, collisionHistory:[2600,2620,2650,2670,2685,2699] },
+    { position:'Mobile Forward', athlete:'Athlete 41', duration:112, distance:13446, distanceTrend:'down', speed:116, speedTrend:'down', highSpeed:3046, highSpeedTrend:'down', collision:1364, collisionTrend:'neutral', maxSpeed:33.8, collisionHistory:[1350,1360,1370,1365,1358,1364] }
+];
+
+/* -------- Trend icons -------- */
+function trendIcon(type) {
+    if (type === "up") return `<svg width="12" height="12" class="arrow-up"><polygon points="6,2 10,10 2,10"></polygon></svg>`;
+    if (type === "down") return `<svg width="12" height="12" class="arrow-down"><polygon points="2,2 10,2 6,10"></polygon></svg>`;
+    return `<svg width="12" height="12" class="arrow-neutral"><rect x="2" y="5" width="8" height="2"></rect></svg>`;
+}
+
+/* -------- Sparkline -------- */
+function sparkline(values) {
+    const max = Math.max(...values);
+    const min = Math.min(...values);
+    const range = max - min || 1;
+
+    const points = values.map((v,i)=> {
+        const x = (i / (values.length-1)) * 80;
+        const y = 30 - ((v-min)/range)*25;
+        return `${x},${y}`;
+    }).join(" ");
+
+    return `
+        <svg width="80" height="30">
+            <polyline points="${points}" fill="none" stroke="#3b82f6" stroke-width="2"/>
+        </svg>
+    `;
+}
+
+/* -------- Render table rows -------- */
+function renderTable(dataList) {
+    const body = document.getElementById("tableBody");
+    body.innerHTML = "";
+
+    dataList.forEach(row => {
+        body.innerHTML += `
+            <tr>
+                <td>${row.position}</td>
+                <td>${row.athlete}</td>
+                <td>${row.duration}</td>
+                <td>${row.distance}</td>
+                <td>${trendIcon(row.distanceTrend)}</td>
+                <td>${row.speed}</td>
+                <td>${trendIcon(row.speedTrend)}</td>
+                <td>${row.highSpeed}</td>
+                <td>${trendIcon(row.highSpeedTrend)}</td>
+
+                <!-- UPDATED LABEL -->
+                <td>${row.collision}</td>
+
+                <!-- UPDATED LABEL -->
+                <td>${trendIcon(row.collisionTrend)}</td>
+
+                <!-- UPDATED LABEL -->
+                <td>${sparkline(row.collisionHistory)}</td>
+
+                <td>${row.maxSpeed}</td>
+            </tr>`;
+    });
+}
+
+/* -------- Sorting -------- */
+let sortKey = null;
+let sortAsc = true;
+
+document.querySelectorAll("th.sortable").forEach(th => {
+    th.addEventListener("click", () => {
+        const key = th.dataset.key;
+
+        if (sortKey === key) sortAsc = !sortAsc;
+        else { sortKey = key; sortAsc = true; }
+
+        const sorted = [...data].sort((a,b) => {
+            if (typeof a[key] === "number") {
+                return sortAsc ? a[key] - b[key] : b[key] - a[key];
+            }
+            return sortAsc 
+                ? String(a[key]).localeCompare(String(b[key]))
+                : String(b[key]).localeCompare(String(a[key]));
+        });
+
+        renderTable(sorted);
+    });
+});
+
+/* -------- Initial load -------- */
+renderTable(data);
+
+</script>
+
+</body>
+</html>
